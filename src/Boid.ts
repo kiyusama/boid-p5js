@@ -27,8 +27,8 @@ export class Boid {
 
   //分離作用
   separation(boids: Boid[]) {
-    let totalX = 0;
-    let totalY = 0;
+    let steerX = 0;
+    let steerY = 0;
     let boidCount = 0;
 
     for (const boid of boids) {
@@ -42,20 +42,51 @@ export class Boid {
         continue;
       }
 
-      totalX += dx / distanceSq;
-      totalY += dy / distanceSq;
+      steerX += dx / distanceSq;
+      steerY += dy / distanceSq;
       boidCount++;
     }
     //平均を取る
     if (boidCount !== 0) {
-      totalX /= boidCount;
-      totalY /= boidCount;
+      steerX /= boidCount;
+      steerY /= boidCount;
     }
 
-    return { x: totalX, y: totalY };
+    return { x: steerX, y: steerY };
   }
 
+  //整列作用
   alignment(boids: Boid[]) {
+    let steerX = 0;
+    let steerY = 0;
+    let boidCount = 0;
+
+    for (const boid of boids) {
+
+      const dx = this.x - boid.pos.x;
+      const dy = this.y - boid.pos.y;
+      const distanceSq = dx * dx + dy * dy;
+
+      //感知範囲外または自身はスキップ
+      if (distanceSq > PERCEPT_DIST_SQ || boid === this) {
+        continue;
+      }
+
+      steerX += boid.vel.x;
+      steerY += boid.vel.y;
+      boidCount++;
+    }
+    //平均を取る
+    if (boidCount !== 0) {
+      steerX /= boidCount;
+      steerY /= boidCount;
+    }
+
+    return { x: steerX, y: steerY };
+  }
+
+  //結合作用
+  cohesion(boids: Boid[]) {
     let totalX = 0;
     let totalY = 0;
     let boidCount = 0;
@@ -66,26 +97,26 @@ export class Boid {
       const dy = this.y - boid.pos.y;
       const distanceSq = dx * dx + dy * dy;
 
-      //感知範囲外または自身はスキップ
-      if (distanceSq > PERCEPT_DIST_SQ || distanceSq === 0) {
+      //感知範囲外はスキップ
+      if (distanceSq > PERCEPT_DIST_SQ) {
         continue;
       }
 
-      totalX += boid.vel.x;
-      totalY += boid.vel.y;
+      totalX += boid.pos.x;
+      totalY += boid.pos.y;
       boidCount++;
     }
-    //平均を取る
+    //重心
     if (boidCount !== 0) {
       totalX /= boidCount;
       totalY /= boidCount;
     }
 
-    return { x: totalX, y: totalY };
-  }
+    const steerX = totalX - this.x;
+    const steerY = totalY - this.y;
 
-  //cohesion(boids: Boid[]) {
-  //}
+    return { x: steerX, y: steerY };
+  }
 
 
 }
