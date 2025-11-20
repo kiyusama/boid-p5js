@@ -1,12 +1,8 @@
 import p5 from "p5";
+import { setup } from "./setup";
+import { draw } from "./draw";
 
 new p5((sketch: p5) => {
-  sketch.setup = () => {
-    sketch.createCanvas(sketch.windowWidth, sketch.windowHeight);
-  };
-
-  sketch.draw = () => {
-    sketch.background(220);
-    sketch.ellipse(sketch.width / 2, sketch.height / 2, 100, 100);
-  };
+  sketch.setup = () => setup(sketch);
+  sketch.draw = () => draw(sketch);
 });
