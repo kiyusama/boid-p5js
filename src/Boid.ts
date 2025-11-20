@@ -1,5 +1,5 @@
 import p5 from "p5";
-import { MAX_VEL, PERCEPT_DIST_SQ } from "./constants";
+import { ALI_PERCEPT_DIST_SQ, ALI_WEIGHT, COH_PERCEPT_DIST_SQ, COH_WEIGHT, MAX_FORCE, MAX_VEL, SEP_PERCEPT_DIST_SQ, SEP_WEIGHT } from "./constants";
 
 export class Boid {
 
@@ -31,8 +31,8 @@ export class Boid {
 
   //分離作用
   separation(boids: Boid[]) {
-    let steerX = 0;
-    let steerY = 0;
+    let targetVX = 0;
+    let targetVY = 0;
     let boidCount = 0;
 
     for (const boid of boids) {
@@ -42,18 +42,34 @@ export class Boid {
       const distanceSq = dx * dx + dy * dy;
 
       //感知範囲外または自身はスキップ
-      if (distanceSq > PERCEPT_DIST_SQ || distanceSq === 0) {
+      if (distanceSq > SEP_PERCEPT_DIST_SQ || boid === this) {
         continue;
       }
 
-      steerX += dx / distanceSq;
-      steerY += dy / distanceSq;
+      targetVX += dx / distanceSq;
+      targetVY += dy / distanceSq;
       boidCount++;
     }
     //平均を取る
-    if (boidCount !== 0) {
-      steerX /= boidCount;
-      steerY /= boidCount;
+    if (boidCount === 0) {
+      return { x: 0, y: 0 }
+    }
+    targetVX /= boidCount;
+    targetVY /= boidCount;
+
+    //正規化
+    const len = Math.hypot(targetVX, targetVY);
+    targetVX = (targetVX / len) * MAX_VEL;
+    targetVY = (targetVY / len) * MAX_VEL;
+
+    let steerX = targetVX - this.vx;
+    let steerY = targetVY - this.vy;
+
+    //力の制限
+    const steerLen = Math.hypot(steerX, steerY);
+    if (steerLen > MAX_FORCE && steerLen > 0) {
+      steerX = (steerX / steerLen) * MAX_FORCE;
+      steerY = (steerY / steerLen) * MAX_FORCE;
     }
 
     return { x: steerX, y: steerY };
@@ -61,29 +77,46 @@ export class Boid {
 
   //整列作用
   alignment(boids: Boid[]) {
-    let steerX = 0;
-    let steerY = 0;
+    let avgVX = 0;
+    let avgVY = 0;
     let boidCount = 0;
 
     for (const boid of boids) {
-
       const dx = this.x - boid.pos.x;
       const dy = this.y - boid.pos.y;
       const distanceSq = dx * dx + dy * dy;
 
       //感知範囲外または自身はスキップ
-      if (distanceSq > PERCEPT_DIST_SQ || boid === this) {
+      if (distanceSq > ALI_PERCEPT_DIST_SQ || boid === this) {
         continue;
       }
 
-      steerX += boid.vel.x;
-      steerY += boid.vel.y;
+      avgVX += boid.vel.x;
+      avgVY += boid.vel.y;
       boidCount++;
     }
+
     //平均を取る
-    if (boidCount !== 0) {
-      steerX /= boidCount;
-      steerY /= boidCount;
+    if (boidCount === 0) {
+      return { x: 0, y: 0 };
+    }
+    avgVX /= boidCount;
+    avgVY /= boidCount;
+
+
+    //正規化
+    const len = Math.hypot(avgVX, avgVY);
+    avgVX = (avgVX / len) * MAX_VEL;
+    avgVY = (avgVY / len) * MAX_VEL;
+
+    let steerX = avgVX - this.vx;
+    let steerY = avgVY - this.vy;
+
+    //力の制限
+    const steerLen = Math.hypot(steerX, steerY);
+    if (steerLen > MAX_FORCE && steerLen > 0) {
+      steerX = (steerX / steerLen) * MAX_FORCE;
+      steerY = (steerY / steerLen) * MAX_FORCE;
     }
 
     return { x: steerX, y: steerY };
@@ -91,33 +124,52 @@ export class Boid {
 
   //結合作用
   cohesion(boids: Boid[]) {
-    let totalX = 0;
-    let totalY = 0;
+    let avgX = 0;
+    let avgY = 0;
+    let avgVX = 0;
+    let avgVY = 0;
     let boidCount = 0;
 
     for (const boid of boids) {
-
       const dx = this.x - boid.pos.x;
       const dy = this.y - boid.pos.y;
       const distanceSq = dx * dx + dy * dy;
 
-      //感知範囲外はスキップ
-      if (distanceSq > PERCEPT_DIST_SQ) {
+      //感知範囲外と自分はスキップ
+      if (distanceSq > COH_PERCEPT_DIST_SQ || boid === this) {
         continue;
       }
 
-      totalX += boid.pos.x;
-      totalY += boid.pos.y;
+      avgX += boid.pos.x;
+      avgY += boid.pos.y;
       boidCount++;
     }
+
     //重心
-    if (boidCount !== 0) {
-      totalX /= boidCount;
-      totalY /= boidCount;
+    if (boidCount === 0) {
+      return { x: 0, y: 0 };
+    }
+    avgX /= boidCount;
+    avgY /= boidCount;
+
+    avgVX = avgX - this.x;
+    avgVY = avgY - this.y;
+
+    //正規化
+    const len = Math.hypot(avgVX, avgVY);
+    avgVX = (avgVX / len) * MAX_VEL;
+    avgVY = (avgVY / len) * MAX_VEL;
+
+    let steerX = avgVX - this.vx;
+    let steerY = avgVY - this.vy;
+
+    //力の制限
+    const steerLen = Math.hypot(steerX, steerY);
+    if (steerLen > MAX_FORCE && steerLen > 0) {
+      steerX = (steerX / steerLen) * MAX_FORCE;
+      steerY = (steerY / steerLen) * MAX_FORCE;
     }
 
-    const steerX = totalX - this.x;
-    const steerY = totalY - this.y;
 
     return { x: steerX, y: steerY };
   }
@@ -128,8 +180,8 @@ export class Boid {
     const aliF = this.alignment(boids);
     const cohF = this.cohesion(boids);
 
-    this.ax = sepF.x + aliF.x + cohF.x;
-    this.ay = sepF.y + aliF.y + cohF.y;
+    this.ax = sepF.x * SEP_WEIGHT + aliF.x * ALI_WEIGHT + cohF.x * COH_WEIGHT;
+    this.ay = sepF.y * SEP_WEIGHT + aliF.y * ALI_WEIGHT + cohF.y * COH_WEIGHT;
   }
 
   //画面端で反対側へ
@@ -148,6 +200,17 @@ export class Boid {
     this.vx += this.ax;
     this.vy += this.ay;
 
+    //速度制限
+    //あとで書き直す
+    const speedSq = this.vx * this.vx + this.vy * this.vy;
+    const maxSpeedSq = MAX_VEL * MAX_VEL;
+
+    if (speedSq > maxSpeedSq) {
+      const speed = Math.sqrt(speedSq);
+      this.vx = (this.vx / speed) * MAX_VEL;
+      this.vy = (this.vy / speed) * MAX_VEL;
+    }
+
     //座標の更新
     this.x += this.vx;
     this.y += this.vy;
@@ -159,6 +222,6 @@ export class Boid {
   }
 
   render() {
-    this.p.ellipse(this.x, this.y, 20, 20);
+    this.p.ellipse(this.x, this.y, 10, 10);
   }
 }
