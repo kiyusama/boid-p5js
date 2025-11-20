@@ -21,6 +21,10 @@ export class Boid {
     return { x: this.x, y: this.y };
   }
 
+  get vel() {
+    return { x: this.vx, y: this.vy };
+  }
+
   //分離作用
   separation(boids: Boid[]) {
     let totalX = 0;
@@ -52,10 +56,36 @@ export class Boid {
   }
 
   alignment(boids: Boid[]) {
+    let totalX = 0;
+    let totalY = 0;
+    let boidCount = 0;
+
+    for (const boid of boids) {
+
+      const dx = this.x - boid.pos.x;
+      const dy = this.y - boid.pos.y;
+      const distanceSq = dx * dx + dy * dy;
+
+      //感知範囲外または自身はスキップ
+      if (distanceSq > PERCEPT_DIST_SQ || distanceSq === 0) {
+        continue;
+      }
+
+      totalX += boid.vel.x;
+      totalY += boid.vel.y;
+      boidCount++;
+    }
+    //平均を取る
+    if (boidCount !== 0) {
+      totalX /= boidCount;
+      totalY /= boidCount;
+    }
+
+    return { x: totalX, y: totalY };
   }
 
-  cohesion(boids: Boid[]) {
-  }
+  //cohesion(boids: Boid[]) {
+  //}
 
 
 }
