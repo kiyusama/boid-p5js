@@ -3,5 +3,9 @@ import type { Boid } from "./Boid";
 
 export function draw(p: p5, boids: Boid[]) {
   p.background(200);
-  p.ellipse(p.width / 2, p.height / 2, 120, 120);
+
+  for (const boid of boids) {
+    boid.update();
+    boid.render();
+  }
 }

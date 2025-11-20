@@ -8,6 +8,8 @@ export class Boid {
   private y: number;
   private vx: number;
   private vy: number;
+  private ax: number;
+  private ay: number;
 
   constructor(p: p5) {
     this.p = p;
@@ -15,6 +17,8 @@ export class Boid {
     this.y = p.random(p.height);
     this.vx = p.random(-MAX_VEL, MAX_VEL);
     this.vy = p.random(-MAX_VEL, MAX_VEL);
+    this.ax = 0;
+    this.ay = 0;
   }
 
   get pos() {
@@ -118,5 +122,43 @@ export class Boid {
     return { x: steerX, y: steerY };
   }
 
+  //合力の計算
+  calcTotalForce(boids: Boid[]) {
+    const sepF = this.separation(boids);
+    const aliF = this.alignment(boids);
+    const cohF = this.cohesion(boids);
 
+    this.ax = sepF.x + aliF.x + cohF.x;
+    this.ay = sepF.y + aliF.y + cohF.y;
+  }
+
+  //画面端で反対側へ
+  wrapEdge() {
+    const w = this.p.width;
+    const h = this.p.height;
+
+    if (this.x > w) this.x = 0;
+    if (this.x < 0) this.x = w;
+    if (this.y > h) this.y = 0;
+    if (this.y < 0) this.y = h;
+  }
+
+  update() {
+    //速度の更新
+    this.vx += this.ax;
+    this.vy += this.ay;
+
+    //座標の更新
+    this.x += this.vx;
+    this.y += this.vy;
+
+    this.wrapEdge();
+
+    this.ax = 0;
+    this.ay = 0;
+  }
+
+  render() {
+    this.p.ellipse(this.x, this.y, 20, 20);
+  }
 }
