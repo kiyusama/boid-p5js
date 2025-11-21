@@ -186,9 +186,14 @@ export class Boid {
 
   //クリックで集合
   scatter(mouseX: number, mouseY: number) {
-    const dx = mouseX - this.x;
-    const dy = mouseY - this.y;
+    const dx = this.x - mouseX;
+    const dy = this.y - mouseY;
     const distance = Math.sqrt(dx * dx + dy * dy);
+
+    //感知範囲のみ
+    if (distance > 300) {
+      return
+    }
 
     const scatterFX = dx / distance * 5;
     const scatterFY = dy / distance * 5;
