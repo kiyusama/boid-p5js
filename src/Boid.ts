@@ -184,6 +184,19 @@ export class Boid {
     this.ay = sepF.y * SEP_WEIGHT + aliF.y * ALI_WEIGHT + cohF.y * COH_WEIGHT;
   }
 
+  //クリックで集合
+  scatter(mouseX: number, mouseY: number) {
+    const dx = mouseX - this.x;
+    const dy = mouseY - this.y;
+    const distance = Math.sqrt(dx * dx + dy * dy);
+
+    const scatterFX = dx / distance * 5;
+    const scatterFY = dy / distance * 5;
+
+    this.vx += scatterFX;
+    this.vy += scatterFY;
+  }
+
   //画面端で反対側へ
   wrapEdge() {
     const w = this.p.width;
@@ -222,6 +235,7 @@ export class Boid {
   }
 
   render() {
+    this.p.fill(200)
     this.p.ellipse(this.x, this.y, 10, 10);
   }
 }
