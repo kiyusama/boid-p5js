@@ -1,5 +1,5 @@
 import p5 from "p5";
-import { ALI_PERCEPT_DIST, ALI_PERCEPT_DIST_SQ, ALI_WEIGHT, COH_PERCEPT_DIST, COH_PERCEPT_DIST_SQ, COH_WEIGHT, MAX_FORCE, MAX_VEL, SEP_PERCEPT_DIST, SEP_PERCEPT_DIST_SQ, SEP_WEIGHT } from "./constants";
+import { ALI_PERCEPT_DIST, ALI_WEIGHT, COH_PERCEPT_DIST, COH_WEIGHT, MAX_FORCE, MAX_VEL, SEP_PERCEPT_DIST, SEP_WEIGHT } from "./constants";
 
 export class Boid {
 
@@ -113,71 +113,59 @@ export class Boid {
 
   //合力の計算
   calcTotalForce(boids: Boid[]) {
-    const sepF = this.separation(boids);
-    const aliF = this.alignment(boids);
-    const cohF = this.cohesion(boids);
+    this.acc.set(0, 0);
 
-    this.ax = sepF.x * SEP_WEIGHT + aliF.x * ALI_WEIGHT + cohF.x * COH_WEIGHT;
-    this.ay = sepF.y * SEP_WEIGHT + aliF.y * ALI_WEIGHT + cohF.y * COH_WEIGHT;
+    let sepF = this.separation(boids);
+    let aliF = this.alignment(boids);
+    let cohF = this.cohesion(boids);
+
+    //重み付け
+    sepF.mult(SEP_WEIGHT);
+    aliF.mult(ALI_WEIGHT);
+    cohF.mult(COH_WEIGHT);
+
+    this.acc.add(sepF);
+    this.acc.add(aliF);
+    this.acc.add(cohF);
   }
 
-  //クリックで集合
+  //クリックで発散
   scatter(mouseX: number, mouseY: number) {
-    const dx = this.x - mouseX;
-    const dy = this.y - mouseY;
-    const distance = Math.sqrt(dx * dx + dy * dy);
+    const mousePos = this.p.createVector(mouseX, mouseY);
+    const scatterVel = p5.Vector.sub(this.pos, mousePos);
+    const distance = p5.Vector.dist(this.pos, mousePos);
 
     //感知範囲のみ
     if (distance > 300) {
       return
     }
 
-    const scatterFX = dx / distance * 5;
-    const scatterFY = dy / distance * 5;
-
-    this.vx += scatterFX;
-    this.vy += scatterFY;
+    scatterVel.normalize();
+    scatterVel.mult(5);
+    this.vel.add(scatterVel);
   }
 
   //画面端で反対側へ
   wrapEdge() {
-    const w = this.p.width;
-    const h = this.p.height;
-
-    if (this.x > w) this.x = 0;
-    if (this.x < 0) this.x = w;
-    if (this.y > h) this.y = 0;
-    if (this.y < 0) this.y = h;
+    if (this.pos.x > this.p.width) this.pos.x = 0;
+    if (this.pos.x < 0) this.pos.x = this.p.width;
+    if (this.pos.y > this.p.height) this.pos.y = 0;
+    if (this.pos.y < 0) this.pos.y = this.p.height;
   }
 
   update() {
     //速度の更新
-    this.vx += this.ax;
-    this.vy += this.ay;
-
+    this.vel.add(this.acc);
     //速度制限
-    //あとで書き直す
-    const speedSq = this.vx * this.vx + this.vy * this.vy;
-    const maxSpeedSq = MAX_VEL * MAX_VEL;
-
-    if (speedSq > maxSpeedSq) {
-      const speed = Math.sqrt(speedSq);
-      this.vx = (this.vx / speed) * MAX_VEL;
-      this.vy = (this.vy / speed) * MAX_VEL;
-    }
-
+    this.vel.limit(MAX_VEL);
     //座標の更新
-    this.x += this.vx;
-    this.y += this.vy;
+    this.pos.add(this.vel);
 
     this.wrapEdge();
-
-    this.ax = 0;
-    this.ay = 0;
   }
 
   render() {
     this.p.fill(200)
-    this.p.ellipse(this.x, this.y, 10, 10);
+    this.p.ellipse(this.pos.x, this.pos.y, 10, 10);
   }
 }
