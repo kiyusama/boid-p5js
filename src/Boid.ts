@@ -4,29 +4,15 @@ import { ALI_PERCEPT_DIST_SQ, ALI_WEIGHT, COH_PERCEPT_DIST_SQ, COH_WEIGHT, MAX_F
 export class Boid {
 
   private p: p5;
-  private x: number;
-  private y: number;
-  private vx: number;
-  private vy: number;
-  private ax: number;
-  private ay: number;
+  private pos: p5.Vector;
+  private vel: p5.Vector;
+  private acc: p5.Vector;
 
   constructor(p: p5) {
     this.p = p;
-    this.x = p.random(p.width);
-    this.y = p.random(p.height);
-    this.vx = p.random(-MAX_VEL, MAX_VEL);
-    this.vy = p.random(-MAX_VEL, MAX_VEL);
-    this.ax = 0;
-    this.ay = 0;
-  }
-
-  get pos() {
-    return { x: this.x, y: this.y };
-  }
-
-  get vel() {
-    return { x: this.vx, y: this.vy };
+    this.pos = p.createVector(p.random(p.width), p.random(p.height));
+    this.vel = p.createVector(p.random(-MAX_VEL, MAX_VEL), p.random(-MAX_VEL, MAX_VEL));
+    this.acc = p.createVector(0, 0);
   }
 
   //分離作用
