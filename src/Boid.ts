@@ -1,5 +1,5 @@
 import p5 from "p5";
-import { ALI_PERCEPT_DIST_SQ, ALI_WEIGHT, COH_PERCEPT_DIST_SQ, COH_WEIGHT, MAX_FORCE, MAX_VEL, SEP_PERCEPT_DIST_SQ, SEP_WEIGHT } from "./constants";
+import { ALI_PERCEPT_DIST_SQ, ALI_WEIGHT, COH_PERCEPT_DIST_SQ, COH_WEIGHT, MAX_FORCE, MAX_VEL, SEP_PERCEPT_DIST, SEP_PERCEPT_DIST_SQ, SEP_WEIGHT } from "./constants";
 
 export class Boid {
 
@@ -17,48 +17,36 @@ export class Boid {
 
   //分離作用
   separation(boids: Boid[]) {
-    let targetVX = 0;
-    let targetVY = 0;
+    let steerVec = this.p.createVector(0, 0);
     let boidCount = 0;
 
     for (const boid of boids) {
-
-      const dx = this.x - boid.pos.x;
-      const dy = this.y - boid.pos.y;
-      const distanceSq = dx * dx + dy * dy;
+      const distance = this.pos.dist(boid.pos);
 
       //感知範囲外または自身はスキップ
-      if (distanceSq > SEP_PERCEPT_DIST_SQ || boid === this) {
+      if (distance > SEP_PERCEPT_DIST || boid === this) {
         continue;
       }
 
-      targetVX += dx / distanceSq;
-      targetVY += dy / distanceSq;
+      let diff = p5.Vector.sub(this.pos, boid.pos);
+      diff.div(distance ** 2);
+      steerVec.add(diff);
+
       boidCount++;
     }
-    //平均を取る
-    if (boidCount === 0) {
-      return { x: 0, y: 0 }
-    }
-    targetVX /= boidCount;
-    targetVY /= boidCount;
 
-    //正規化
-    const len = Math.hypot(targetVX, targetVY);
-    targetVX = (targetVX / len) * MAX_VEL;
-    targetVY = (targetVY / len) * MAX_VEL;
-
-    let steerX = targetVX - this.vx;
-    let steerY = targetVY - this.vy;
-
-    //力の制限
-    const steerLen = Math.hypot(steerX, steerY);
-    if (steerLen > MAX_FORCE && steerLen > 0) {
-      steerX = (steerX / steerLen) * MAX_FORCE;
-      steerY = (steerY / steerLen) * MAX_FORCE;
+    if (boidCount !== 0) {
+      //平均を取る
+      steerVec.div(boidCount);
+      //正規化
+      steerVec.setMag(MAX_VEL);
+      //力の計算
+      steerVec.sub(this.vel);
+      //力の制限
+      steerVec.limit(MAX_FORCE);
     }
 
-    return { x: steerX, y: steerY };
+    return steerVec;
   }
 
   //整列作用

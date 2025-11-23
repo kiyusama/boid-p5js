@@ -1,9 +1,9 @@
 export const NUM_BOIDS: number = 150;
 export const MAX_VEL: number = 4;
 export const MAX_FORCE: number = 0.2;
-export const SEP_PERCEPT_DIST_SQ: number = 900;
-export const ALI_PERCEPT_DIST_SQ: number = 2500;
-export const COH_PERCEPT_DIST_SQ: number = 3600;
+export const SEP_PERCEPT_DIST: number = 30;
+export const ALI_PERCEPT_DIST: number = 50;
+export const COH_PERCEPT_DIST: number = 60;
 export const SEP_WEIGHT: number = 1.5;
 export const ALI_WEIGHT: number = 1.0;
 export const COH_WEIGHT: number = 1.0;
