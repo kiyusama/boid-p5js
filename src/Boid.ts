@@ -165,7 +165,16 @@ export class Boid {
   }
 
   render() {
-    this.p.fill(200)
-    this.p.ellipse(this.pos.x, this.pos.y, 10, 10);
+    const angle = this.vel.heading() + this.p.HALF_PI;
+
+    this.p.push();
+    this.p.translate(this.pos.x, this.pos.y);
+    this.p.rotate(angle);
+
+    this.p.fill(200);
+    this.p.noStroke();
+    this.p.triangle(0, -8, -4, 6, 4, 6);
+
+    this.p.pop();
   }
 }
