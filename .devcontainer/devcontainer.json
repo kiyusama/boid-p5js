@@ -1,0 +1,14 @@
+{
+  "name": "boid-p5js",
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:24-bookworm",
+  "postCreateCommand": "npm install",
+  "forwardPorts": [
+    5173
+  ],
+  "portsAttributes": {
+    "5173": {
+      "label": "Vite dev",
+      "onAutoForward": "openBrowser"
+    }
+  }
+}
